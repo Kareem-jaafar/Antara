@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /404.html
 
-Sitemap: https://abo-ayman.site/sitemap.xml
+Sitemap: https://aboab.site/sitemap.xml
