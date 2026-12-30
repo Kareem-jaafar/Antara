@@ -21,6 +21,35 @@
     else window.addEventListener("load", function () { loadGTM(GTM_ID); });
   }
 
+  /* تحويلات Google Ads عند النقر على روابط الهاتف وواتساب.
+     الـ labels محفوظة هنا فقط: عند تغيير الحملة أو إجراءات الإحالة عدّل السطرين. */
+  var ADS_CONVERSIONS = {
+    phone: "AW-18643861092/qAR5CICJ0NAdEOT8irpF",
+    whatsapp: "AW-18643861092/fyE7CNGF7s8dEOT8irpF"
+  };
+
+  /* تُستدعى من الروابط نفسها: onclick="return gtag_report_conversion('tel:...')"
+     ترسل التحويل ثم تُرجع true فتكمل النقرة فوراً: يفتح الاتصال أو واتساب بدون انتظار،
+     ولا ترمي خطأ إن كان gtag غير محمّل. */
+  window.gtag_report_conversion = function (target) {
+    try {
+      var url = typeof target === "string" ? target : "";
+      var key = "";
+      if (url.indexOf("tel:") === 0) key = "phone";
+      else if (url.indexOf("wa.me") !== -1) key = "whatsapp";
+      var sendTo = key ? ADS_CONVERSIONS[key] : "";
+      if (sendTo) {
+        var params = { send_to: sendTo, value: 1.0, currency: "SAR" };
+        if (typeof window.gtag === "function") {
+          window.gtag("event", "conversion", params);
+        } else {
+          window.dataLayer.push({ event: "conversion", send_to: sendTo, value: 1.0, currency: "SAR" });
+        }
+      }
+    } catch (err) { /* لا نعطّل الرابط أبداً */ }
+    return true;
+  };
+
   /* تتبع نقرات الاتصال وواتساب */
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href]");
