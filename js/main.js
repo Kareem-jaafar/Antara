@@ -21,33 +21,38 @@
     else window.addEventListener("load", function () { loadGTM(GTM_ID); });
   }
 
-  /* تحويلات Google Ads عند النقر على روابط الهاتف وواتساب.
-     الـ labels محفوظة هنا فقط: عند تغيير الحملة أو إجراءات الإحالة عدّل السطرين. */
-  var ADS_CONVERSIONS = {
-    phone: "AW-18643861092/qAR5CICJ0NAdEOT8irpF",
-    whatsapp: "AW-18643861092/fyE7CNGF7s8dEOT8irpF"
-  };
+  /* تحويل Google Ads عند النقر على روابط الهاتف وواتساب.
+     الاتنين بيبعتوا لنفس إجراء الإحالة. الـ label هنا فقط: عدّل السطر ده عند تغييره. */
+  var ADS_CONVERSION_SEND_TO = "AW-18665332674/DXYzCN_tpNgdEMK_qcRF";
 
   /* تُستدعى من الروابط نفسها: onclick="return gtag_report_conversion('tel:...')"
-     ترسل التحويل ثم تُرجع true فتكمل النقرة فوراً: يفتح الاتصال أو واتساب بدون انتظار،
-     ولا ترمي خطأ إن كان gtag غير محمّل. */
-  window.gtag_report_conversion = function (target) {
+     ترسل التحويل، وتفتح الرابط في event_callback، وترجع false فتوقف الانتقال الافتراضي.
+     لو gtag مش محمّل أو حصل خطأ، ترجع true فيكمل المتصفح النقرة عادي. */
+  window.gtag_report_conversion = function (url) {
+    var target = typeof url === "string" ? url : "";
+    if (!target || typeof window.gtag !== "function") return true;
+    var isTel = target.indexOf("tel:") === 0;
+    var done = false;
+    var callback = function () {
+      if (done) return;
+      done = true;
+      if (isTel) { window.location = target; return; }
+      var opened = window.open(target, "_blank");
+      if (!opened) window.location = target;
+    };
     try {
-      var url = typeof target === "string" ? target : "";
-      var key = "";
-      if (url.indexOf("tel:") === 0) key = "phone";
-      else if (url.indexOf("wa.me") !== -1) key = "whatsapp";
-      var sendTo = key ? ADS_CONVERSIONS[key] : "";
-      if (sendTo) {
-        var params = { send_to: sendTo, value: 1.0, currency: "SAR" };
-        if (typeof window.gtag === "function") {
-          window.gtag("event", "conversion", params);
-        } else {
-          window.dataLayer.push({ event: "conversion", send_to: sendTo, value: 1.0, currency: "SAR" });
-        }
-      }
-    } catch (err) { /* لا نعطّل الرابط أبداً */ }
-    return true;
+      window.gtag("event", "conversion", {
+        "send_to": ADS_CONVERSION_SEND_TO,
+        "value": 1.0,
+        "currency": "EGP",
+        "event_callback": callback
+      });
+      /* شبكة أمان: لو الوسم اتحجب ومردّش، النقرة تكمل بعد ثانية */
+      setTimeout(callback, 1000);
+    } catch (err) {
+      return true;
+    }
+    return false;
   };
 
   /* تتبع نقرات الاتصال وواتساب */
