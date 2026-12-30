@@ -26,19 +26,27 @@
   var ADS_CONVERSION_SEND_TO = "AW-18665332674/DXYzCN_tpNgdEMK_qcRF";
 
   /* تُستدعى من الروابط نفسها: onclick="return gtag_report_conversion('tel:...')"
-     ترسل التحويل، وتفتح الرابط في event_callback، وترجع false فتوقف الانتقال الافتراضي.
+     الاتصال: ترسل التحويل وتفتح الرقم في event_callback (نفس طريقة سنيبت جوجل) وترجع false.
+     واتساب: ترسل التحويل وترجع true فيفتح المتصفح الرابط في تاب جديد زي ما هو.
      لو gtag مش محمّل أو حصل خطأ، ترجع true فيكمل المتصفح النقرة عادي. */
   window.gtag_report_conversion = function (url) {
     var target = typeof url === "string" ? url : "";
     if (!target || typeof window.gtag !== "function") return true;
-    var isTel = target.indexOf("tel:") === 0;
+    if (target.indexOf("tel:") !== 0) {
+      try {
+        window.gtag("event", "conversion", {
+          "send_to": ADS_CONVERSION_SEND_TO,
+          "value": 1.0,
+          "currency": "EGP"
+        });
+      } catch (err) { /* الرابط يفتح عادي */ }
+      return true;
+    }
     var done = false;
     var callback = function () {
       if (done) return;
       done = true;
-      if (isTel) { window.location = target; return; }
-      var opened = window.open(target, "_blank");
-      if (!opened) window.location = target;
+      window.location = target;
     };
     try {
       window.gtag("event", "conversion", {
@@ -47,7 +55,7 @@
         "currency": "EGP",
         "event_callback": callback
       });
-      /* شبكة أمان: لو الوسم اتحجب ومردّش، النقرة تكمل بعد ثانية */
+      /* شبكة أمان: لو الوسم اتحجب ومردّش، الاتصال يفتح بعد ثانية */
       setTimeout(callback, 1000);
     } catch (err) {
       return true;
